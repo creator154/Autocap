@@ -1,4 +1,5 @@
-import os, re, logging, json
+import os, re, logging, json, asyncio
+from html import escape, unescape
 from telegram import Update, ChatMember
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 from telegram.error import TelegramError
@@ -96,14 +97,16 @@ def parse_caption(caption, filename, video, username):
             if s and not re.search(r'(@|downloaded|extracted|https?://|━)',s,re.I) and not re.match(r'^(index|batch|quality|topic)\s*[:»|=\-]',s,re.I):
                 title=s; break
     lines=[]
-    if fields.get('index'): lines.append('➪ Index » '+fields['index'])
-    if title: lines.append('➪ Title » '+title)
-    if fields.get('topic'): lines.append('➪ Topic » '+fields['topic'])
-    if fields.get('batch'): lines.append('➪ 𝐁𝐚𝐭𝐜𝐡 » '+fields['batch'])
+    def field(label, value):
+        lines.append('➪ <b>'+label+'</b> » '+escape(str(value)))
+    if fields.get('index'): field('Index',fields['index'])
+    if title: field('Title',title)
+    if fields.get('topic'): field('Topic',fields['topic'])
+    if fields.get('batch'): field('Batch',fields['batch'])
     quality=fields.get('quality')
     if not quality and video: quality=f'{video.width}x{video.height}'
-    if quality: lines.append('➪ Quality » '+quality)
-    lines+=['','➪ 𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘 : '+username,'','━━━━━━✦ZX✦━━━━━━']
+    if quality: field('Quality',quality)
+    lines+=['','➪ <b>𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘</b> : '+escape(username),'','<blockquote>━━━━━━✦ZX✦━━━━━━</blockquote>']
     return '\n'.join(lines)
 
 async def media(update:Update, context:ContextTypes.DEFAULT_TYPE):
@@ -116,11 +119,11 @@ async def media(update:Update, context:ContextTypes.DEFAULT_TYPE):
     file=m.video or m.document or m.animation
     filename=getattr(file,'file_name',None)
     caption=parse_caption(m.caption,filename,m.video,name)
-    if len(caption.encode('utf-16-le'))//2>1024:
+    if len(unescape(re.sub(r'<[^>]+>', '', caption)).encode('utf-16-le'))//2>1024:
         await m.reply_text('❌ Caption too long (max 1024).'); return
     try:
         await check_channel(context.bot,uid,chat)
-        await context.bot.copy_message(chat_id=chat,from_chat_id=m.chat_id,message_id=m.message_id,caption=caption,parse_mode=None)
+        await context.bot.copy_message(chat_id=chat,from_chat_id=m.chat_id,message_id=m.message_id,caption=caption,parse_mode="HTML")
         await m.reply_text('✅ Channel mein post ho gaya.')
     except (TelegramError,ValueError) as e:
         await m.reply_text('❌ Post failed: '+str(e))
@@ -134,4 +137,6 @@ if __name__=='__main__':
     app.add_handler(CommandHandler(['start','id','auth','unauth','users','setchat','setusername','status'],command,filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.ChatType.PRIVATE & (filters.PHOTO|filters.VIDEO|filters.Document.ALL|filters.ANIMATION),media))
     app.add_error_handler(error)
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
     app.run_polling(allowed_updates=['message'])
