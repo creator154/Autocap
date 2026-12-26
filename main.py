@@ -87,7 +87,8 @@ async def command(update:Update, context:ContextTypes.DEFAULT_TYPE):
 def parse_caption(caption, filename, video, username):
     fields={}
     for line in (caption or '').splitlines():
-        line=re.sub(r'^[\s➪➤►•●\-]+','',line).strip()
+        line=re.sub(r'^[\s➭➪➤►•●\-]+','',line).strip().replace('*','')
+        line=line.replace('𝐁𝐚𝐭𝐜𝐡','Batch')
         m=re.match(r'^(index|title|batch|quality|topic)\s*[:»|=\-]\s*(.+)$',line,re.I)
         if m: fields[m.group(1).lower()]=m.group(2).strip()
     title=fields.get('title') or filename
@@ -102,12 +103,11 @@ def parse_caption(caption, filename, video, username):
         lines.append('➭ <b>'+styled+'</b> » '+escape(str(value)))
     if fields.get('index'): field('Index',fields['index'])
     if title: field('Title',title)
-    if fields.get('topic'): field('Topic',fields['topic'])
     if fields.get('batch'): field('Batch',fields['batch'])
     quality=fields.get('quality')
     if not quality and video: quality=f'{video.width}x{video.height}'
     if quality: field('Quality',quality)
-    lines+=['','➭ 𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘 : '+escape(username),'','<blockquote>━━━━━✦𝗭𝗫✦━━━━━</blockquote>']
+    lines+=['','➭ <b>𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘 :</b> '+escape(username),'','<blockquote><b>━━━━━✦𝗭𝗫✦━━━━━</b></blockquote>']
     return '\n'.join(lines)
 
 async def media(update:Update, context:ContextTypes.DEFAULT_TYPE):
