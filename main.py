@@ -100,14 +100,14 @@ def parse_caption(caption, filename, video, username):
     lines=[]
     def field(label, value):
         styled = '𝐁𝐚𝐭𝐜𝐡' if label == 'Batch' else label
-        lines.append('➭ <b>'+styled+'</b> » '+escape(str(value)))
+        lines.append('<b>➭ '+styled+' » '+escape(str(value))+'</b>')
     if fields.get('index'): field('Index',fields['index'])
     if title: field('Title',title)
     if fields.get('batch'): field('Batch',fields['batch'])
     quality=fields.get('quality')
     if not quality and video: quality=f'{video.width}x{video.height}'
     if quality: field('Quality',quality)
-    lines+=['','➭ <b>𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘 :</b> '+escape(username),'','<blockquote><b>━━━━━✦𝗭𝗫✦━━━━━</b></blockquote>']
+    lines+=['','<b>➭ 𝐃𝐎𝐖𝐍𝐋𝐎𝐀𝐃𝐄𝐃 𝐁𝐘 : '+escape(username)+'</b>','','<blockquote><b>━━━━━✦𝗭𝗫✦━━━━━</b></blockquote>']
     return '\n'.join(lines)
 
 async def media(update:Update, context:ContextTypes.DEFAULT_TYPE):
